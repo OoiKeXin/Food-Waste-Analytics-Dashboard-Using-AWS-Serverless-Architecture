@@ -2,7 +2,7 @@
     "name": "interactive-globe-web",
     "version": "1.0.0",
     "description": "A Distributed Global Data Visualisation For Food Waste And Consumption Analysis",
-    "main": "src/js/main.js",
+    "main": "src/main.js",
     "scripts": {
         "dev": "vite",
         "build": "vite build",

@@ -20,3 +20,24 @@ http://food-waste-web-bucket.s3-website-ap-southeast-2.amazonaws.com/
 - AWS Lambda for serverless data retrieval and analysis functions
 - Amazon Bedrock for AI-generated food-waste analysis and recommendations
 - Amazon CloudWatch for Lambda logs and monitoring
+
+## Project Layout
+
+- `src/app/` owns application state, startup, and browser events.
+- `src/features/` contains country data, globe rendering, country selection, analysis, and source-panel features.
+- `src/services/` centralizes API configuration and AWS service integrations.
+- `src/styles/` contains application styles.
+- `server/` contains the separate local Express API.
+
+The Vite entry point is `src/main.js`. Chart.js and Three.js are imported through npm and bundled by Vite.
+
+## Local Development
+
+Install the frontend dependencies and start Vite:
+
+```sh
+npm install
+npm run dev
+```
+
+Set `VITE_API_BASE_URL` in a local `.env` file to override the deployed API base URL. Country coordinates can be overridden separately with `VITE_COUNTRY_COORDINATES_URL`.
