@@ -6,5 +6,7 @@ export const appState = {
     selectedMetric: 'total_waste',
     selectedCategory: 'all',
     globalAverage: null, 
-    globe: null
+    globe: null,
+    populationAverage: [],
+    ambigiousPopulation: []
 };

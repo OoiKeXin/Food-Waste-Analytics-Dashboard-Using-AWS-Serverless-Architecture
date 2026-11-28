@@ -21,7 +21,6 @@ export async function initializeApp() {
 
     bindAppEvents(charts);
     appState.allRows = await loadCSVData();
-
     // get the distinct year and categories
     const years = [...new Set(appState.allRows.map(row => row.year))]
         .filter(Number.isFinite)
@@ -91,15 +90,24 @@ export async function initializeApp() {
             groups.get(row.country).push(row);
         }
 
-        return [...groups.values()].map(countryRows => ({
-            ...countryRows[0],
-            metricValue: median(
-                countryRows
-                    .map(row => row[metric])
-                    .filter(Number.isFinite)
-            ),
-            recordCount: countryRows.length
-        }));
+        return [...groups.values()].map(countryRows => {
+            const populationValues = countryRows
+                .map(row => row.population)
+                .filter(value => Number.isFinite(value) && value > 0);
+
+            return {
+                ...countryRows[0],
+                metricValue: median(
+                    countryRows
+                        .map(row => row[metric])
+                        .filter(Number.isFinite)
+                ),
+                medianPopulation: populationValues.length
+                    ? median(populationValues)
+                    : null,
+                recordCount: countryRows.length
+            };
+        });
     }
 
     function applyFilters() {
@@ -122,7 +130,7 @@ export async function initializeApp() {
         const values = appState.countries
             .map(country => country.metricValue)
             .filter(Number.isFinite)
-        
+
         appState.globalAverage = values.length
             ? values.reduce((sum, value) => sum + value, 0) / values.length
             : null;

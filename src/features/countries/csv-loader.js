@@ -40,7 +40,7 @@ export async function loadCSVData() {
         const headers = parseCSVRow(csvRows.shift()).map(header =>
             header.replace(/^\uFEFF/, '').trim().toLowerCase()
         );
-        
+
         const rawData = csvRows.map(row => {
             const values = parseCSVRow(row);
             return Object.fromEntries(
@@ -61,7 +61,7 @@ export async function loadCSVData() {
                 economic_loss: Number(item['economic loss (million $)'] || 0),
                 avg_waste_per_capita: Number(item['avg waste per capita (kg)'] || 0),
                 population: Number(item['population (million)'] || 0),
-                household_waste:  Number(item['household waste (%)'] || 0),
+                household_waste: Number(item['household waste (%)'] || 0),
 
                 lat: coords.lat,
                 lon: coords.lon,
@@ -89,7 +89,7 @@ function parseCSVRow(row) {
     const result = [];
     let inQuote = false;
     let currentValue = '';
-    
+
     for (let i = 0; i < row.length; i++) {
         const char = row[i];
         if (char === '"') {
@@ -124,7 +124,7 @@ function getRegion(countryName) {
     const regionMap = {
         'Brazil': 'Latin America', 'Argentina': 'Latin America', 'Mexico': 'Latin America',
         'Canada': 'North America', 'United States': 'North America',
-        'China': 'Asia', 'India': 'Asia', 'Japan': 'Asia', 'Malaysia': 'Asia', 
+        'China': 'Asia', 'India': 'Asia', 'Japan': 'Asia', 'Malaysia': 'Asia',
         'Thailand': 'Asia', 'Vietnam': 'Asia', 'South Korea': 'Asia', 'Indonesia': 'Asia',
         'France': 'Europe', 'Germany': 'Europe', 'Italy': 'Europe', 'Spain': 'Europe',
         'United Kingdom': 'Europe', 'Sweden': 'Europe', 'Poland': 'Europe', 'Netherlands': 'Europe',
@@ -133,4 +133,10 @@ function getRegion(countryName) {
         'Australia': 'Oceania', 'Saudi Arabia': 'Middle East'
     };
     return regionMap[countryName] || 'Other';
+}
+
+function mean(values) {
+    return values.length
+        ? values.reduce((sum, value) => sum + value, 0) / values.length
+        : null;
 }

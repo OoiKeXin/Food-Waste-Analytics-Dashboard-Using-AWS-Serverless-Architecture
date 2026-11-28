@@ -85,7 +85,7 @@ export function renderAnalysis(countriesData, globalAverage, charts, countryAnal
         data: {
             labels: categoryData.labels,
             datasets: [{
-                label: appState.selectedMetric,
+                label: metricLabel,
                 data: categoryData.values,
                 backgroundColor: '#c084fc'
             }]
@@ -108,6 +108,12 @@ export function renderAnalysis(countriesData, globalAverage, charts, countryAnal
     for (const country of countriesData) {
         const row = document.createElement('tr');
 
+        const population = Number.isFinite(country.medianPopulation)
+            ? country.medianPopulation.toLocaleString(undefined, {
+                maximumFractionDigits: 2
+            })
+            : '—';
+
         const value = Number.isFinite(country.metricValue)
             ? country.metricValue.toLocaleString(undefined, { maximumFractionDigits: 2 })
             : '—';
@@ -119,10 +125,38 @@ export function renderAnalysis(countriesData, globalAverage, charts, countryAnal
                 ? 'All categories'
                 : appState.selectedCategory,
             value,
+            population,// meadian value of population
             country.recordCount
         ].forEach(item => appendCell(row, item));
 
         tableBody.appendChild(row);
+    }
+
+    // =====================
+    // POPULATION TABLE
+    // =====================
+    const populationTableBody = document.getElementById('populationTableBody');
+    populationTableBody.replaceChildren();
+
+    for (const country of countriesData) {
+        const warnings = preBuildAmbigiousPopulation(
+            appState.allRows,
+            country.country
+        );
+
+        for (const warning of warnings) {
+            const row = document.createElement('tr');
+
+            [
+                warning.country,
+                warning.population,
+                warning.meanPopulation.toLocaleString(undefined, {
+                    maximumFractionDigits: 2
+                })
+            ].forEach(value => appendCell(row, value));
+
+            populationTableBody.appendChild(row);
+        }
     }
 
     // Root cause analysis
@@ -175,21 +209,23 @@ export function renderAnalysis(countriesData, globalAverage, charts, countryAnal
             )
             .map(row => row[selectedMetric])
             .filter(Number.isFinite);
-
         return median(values);
     }
 
     function getFoodCategoriesMedian(allRows, year, metric, selectedCountries) {
         const groups = new Map();
 
-        for (const row of allRows) {
-            if (
-                row.year !== year ||
-                !selectedCountries.includes(row.country) ||
-                !row.food_category ||
-                !Number.isFinite(row[metric])
-            ) continue;
+        const filteredRows = allRows.filter(row =>
+            row.year === Number(appState.selectedYear) &&
+            (
+                appState.selectedCategory === 'all' ||
+                row.food_category === appState.selectedCategory
+            ) &&
+            Number.isFinite(row[appState.selectedMetric])
+        );
 
+        for (const row of filteredRows) {
+            // a map to store array
             if (!groups.has(row.food_category)) {
                 groups.set(row.food_category, []);
             }
@@ -197,6 +233,8 @@ export function renderAnalysis(countriesData, globalAverage, charts, countryAnal
         }
 
         const labels = [...groups.keys()].sort();
+
+        console.log(labels)
 
         return {
             labels,
@@ -218,5 +256,93 @@ export function renderAnalysis(countriesData, globalAverage, charts, countryAnal
         const cell = document.createElement('td');
         cell.textContent = String(value ?? '');
         row.appendChild(cell);
+    }
+
+    function mean(values) {
+        return values.length
+            ? values.reduce((sum, value) => sum + value, 0) / values.length
+            : null;
+    }
+
+    function populationMeanChecker(rows) {
+        const populationByYearAndCountry = new Map();
+
+        for (const row of rows) {
+            const year = Number(row['year']);
+            const population = Number(row['population']);
+
+            if (
+                !Number.isFinite(year) ||
+                !row.country ||
+                !Number.isFinite(population) ||
+                population <= 0
+            ) {
+                continue;
+            }
+
+            if (!populationByYearAndCountry.has(year)) {
+                populationByYearAndCountry.set(year, new Map())
+            }
+
+            const countriesForYear = populationByYearAndCountry.get(year);
+
+            if (!countriesForYear.has(row.country)) {
+                countriesForYear.set(row.country, []);
+            }
+
+            countriesForYear.get(row.country).push(population)
+        }
+
+        const populationMeanByYear = [];
+
+        for (const [year, countries] of populationByYearAndCountry) {
+            for (const [country, populations] of countries) {
+                populationMeanByYear.push({
+                    year,
+                    country,
+                    meanPopulation: mean(populations)
+                });
+            }
+        }
+        return { populationByYearAndCountry, populationMeanByYear }
+    }
+
+    function buildAmbigiousPopulation(populationByYearAndCountry, populationMeanByYear) {
+        const ambigiousPopulation = [];
+
+        for (const [year, countries] of populationByYearAndCountry) {
+            for (const [country, populations] of countries) {
+                const countryYearMean = populationMeanByYear.find(
+                    item => item.year === year && item.country === country
+                )?.meanPopulation;
+                for (const population of populations) {
+                    if (Number.isFinite(countryYearMean)) {
+                        if (Math.abs(countryYearMean - population) > 500) {
+                            ambigiousPopulation.push({ country: country, population: population, meanPopulation: countryYearMean });
+                        }
+                    }
+                }
+            }
+        }
+
+        const sortedAmbiguousPopulation = [...ambigiousPopulation].sort((a, b) =>
+            a.country.localeCompare(b.country)
+        );
+
+        return sortedAmbiguousPopulation;
+    }
+
+    function preBuildAmbigiousPopulation(allRows, countryName) {
+        const values = allRows
+            .filter(row =>
+                row.country === countryName &&
+                row.year === Number(appState.selectedYear) &&
+                (appState.selectedCategory === 'all' ||
+                    row.food_category === appState.selectedCategory) &&
+                Number.isFinite(row[appState.selectedMetric]));
+
+        const { populationByYearAndCountry, populationMeanByYear } = populationMeanChecker(values);
+        const sortedAmbiguousPopulation = buildAmbigiousPopulation(populationByYearAndCountry, populationMeanByYear);
+        return sortedAmbiguousPopulation;
     }
 }
