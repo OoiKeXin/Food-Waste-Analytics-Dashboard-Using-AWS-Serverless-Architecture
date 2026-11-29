@@ -14,9 +14,13 @@ export async function analyzeCountryDynamically(country, globalAverage) {
         globalAverage
     };
 
-    console.log(payload)
-
     try {
+        if (!API_ENDPOINTS.analyzeCountry) {
+            throw new Error(
+                'Analysis API is not configured. Set VITE_API_BASE_URL in .env.local to opt in to AWS analysis.'
+            );
+        }
+
         const response = await fetch(API_ENDPOINTS.analyzeCountry, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },

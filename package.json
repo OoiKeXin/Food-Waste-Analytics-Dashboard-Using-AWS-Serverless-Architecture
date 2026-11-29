@@ -3,10 +3,12 @@
     "version": "1.0.0",
     "description": "A Distributed Global Data Visualisation For Food Waste And Consumption Analysis",
     "main": "src/main.js",
+    "type": "module",
     "scripts": {
         "dev": "vite",
         "build": "vite build",
-        "preview": "vite preview"
+        "preview": "vite preview",
+        "test": "node --test"
     },
     "dependencies": {
         "three": "^0.132.2",

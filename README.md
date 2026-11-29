@@ -14,7 +14,6 @@ http://food-waste-web-bucket.s3-website-ap-southeast-2.amazonaws.com/
 - Three.js for the interactive 3D globe
 - Chart.js for data visualization
 - Vite for development and production builds
-- Node.js and Express for local backend development
 - Amazon S3 for frontend hosting and data storage
 - Amazon API Gateway HTTP API for application endpoints
 - AWS Lambda for serverless data retrieval and analysis functions
@@ -27,17 +26,24 @@ http://food-waste-web-bucket.s3-website-ap-southeast-2.amazonaws.com/
 - `src/features/` contains country data, globe rendering, country selection, analysis, and source-panel features.
 - `src/services/` centralizes API configuration and AWS service integrations.
 - `src/styles/` contains application styles.
-- `server/` contains the separate local Express API.
-
 The Vite entry point is `src/main.js`. Chart.js and Three.js are imported through npm and bundled by Vite.
 
 ## Local Development
 
-Install the frontend dependencies and start Vite:
+Start the frontend:
 
 ```sh
 npm install
 npm run dev
 ```
 
-Set `VITE_API_BASE_URL` in a local `.env` file to override the deployed API base URL. Country coordinates can be overridden separately with `VITE_COUNTRY_COORDINATES_URL`.
+Local analysis is disabled by default. To explicitly test analysis against AWS,
+copy `.env.example` to `.env.local` and set `VITE_API_BASE_URL` to the API Gateway
+base URL. This can invoke Lambda and Bedrock and incur AWS usage charges. Production
+builds use the configured API Gateway endpoint automatically. Bedrock calls and AWS
+credentials belong in Lambda, never in the frontend or a `VITE_*` variable.
+
+Local development loads the CSV and coordinates from `public/data/`. Production
+builds load them from the AWS `get_data` and `get_country_coordinates` endpoints.
+
+Vite variables are public in browser builds and must contain URLs only, never secrets.

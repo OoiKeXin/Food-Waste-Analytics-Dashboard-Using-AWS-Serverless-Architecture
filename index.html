@@ -87,14 +87,16 @@
                     <tbody id="tableBody"></tbody>
                 </table>
             </div>
-            <div class="insight-section">
-                <div class="insight-title"><i class="fas fa-table"></i> Detailed Ambigious Population Table</div>
+
+            <div id="populationWarningsSection" class="insight-section" hidden>
+                <div class="insight-title"><i class="fas fa-table"></i> Potential Population Data Warnings</div>
+                <p>Warnings flag population values that differ by more than 10% from the country-year mean. Population is shown in millions. A warning indicates a possible inconsistency, not a confirmed error.</p>
                 <table class="data-table">
                     <thead>
                         <tr>
                             <th>Country</th>
                             <th>Population (Million)</th>
-                            <th>Median Population (Million)</th>
+                            <th>Country-Year Mean Population (Million)</th>
                         </tr>
                     </thead>
                     <tbody id="populationTableBody"></tbody>

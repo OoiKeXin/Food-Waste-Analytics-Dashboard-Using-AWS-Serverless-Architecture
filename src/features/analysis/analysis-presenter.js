@@ -1,5 +1,6 @@
 import Chart from 'chart.js/auto';
 import { appState } from '../../app/state';
+import { buildAmbigiousPopulation } from '../countries/data-processing.js';
 
 export function renderAnalysis(countriesData, globalAverage, charts, countryAnalyses) {
     const metricLabels = {
@@ -135,28 +136,29 @@ export function renderAnalysis(countriesData, globalAverage, charts, countryAnal
     // =====================
     // POPULATION TABLE
     // =====================
+    const populationWarningsSection = document.getElementById('populationWarningsSection');
     const populationTableBody = document.getElementById('populationTableBody');
     populationTableBody.replaceChildren();
 
-    for (const country of countriesData) {
-        const warnings = preBuildAmbigiousPopulation(
-            appState.allRows,
-            country.country
-        );
+    const warnings = countriesData.flatMap(country =>
+        preBuildAmbigiousPopulation(appState.allRows, country.country)
+    );
+    populationWarningsSection.hidden = warnings.length === 0;
 
-        for (const warning of warnings) {
-            const row = document.createElement('tr');
+    for (const warning of warnings) {
+        const row = document.createElement('tr');
 
-            [
-                warning.country,
-                warning.population,
-                warning.meanPopulation.toLocaleString(undefined, {
-                    maximumFractionDigits: 2
-                })
-            ].forEach(value => appendCell(row, value));
+        [
+            warning.country,
+            warning.population.toLocaleString(undefined, {
+                maximumFractionDigits: 2
+            }),
+            warning.meanPopulation.toLocaleString(undefined, {
+                maximumFractionDigits: 2
+            })
+        ].forEach(value => appendCell(row, value));
 
-            populationTableBody.appendChild(row);
-        }
+        populationTableBody.appendChild(row);
     }
 
     // Root cause analysis
@@ -305,31 +307,6 @@ export function renderAnalysis(countriesData, globalAverage, charts, countryAnal
             }
         }
         return { populationByYearAndCountry, populationMeanByYear }
-    }
-
-    function buildAmbigiousPopulation(populationByYearAndCountry, populationMeanByYear) {
-        const ambigiousPopulation = [];
-
-        for (const [year, countries] of populationByYearAndCountry) {
-            for (const [country, populations] of countries) {
-                const countryYearMean = populationMeanByYear.find(
-                    item => item.year === year && item.country === country
-                )?.meanPopulation;
-                for (const population of populations) {
-                    if (Number.isFinite(countryYearMean)) {
-                        if (Math.abs(countryYearMean - population) > 500) {
-                            ambigiousPopulation.push({ country: country, population: population, meanPopulation: countryYearMean });
-                        }
-                    }
-                }
-            }
-        }
-
-        const sortedAmbiguousPopulation = [...ambigiousPopulation].sort((a, b) =>
-            a.country.localeCompare(b.country)
-        );
-
-        return sortedAmbiguousPopulation;
     }
 
     function preBuildAmbigiousPopulation(allRows, countryName) {

@@ -1,6 +1,7 @@
 import { appState } from './state.js';
 import { bindAppEvents } from './events.js';
 import { loadCSVData } from '../features/countries/csv-loader.js';
+import { summarizeByCountryYear } from '../features/countries/data-processing.js';
 import { initGlobe } from '../features/globe/globe.js';
 import { updateCountryMarkers } from '../features/globe/markers.js';
 import { handleCountrySelection, updateSelectionUI } from '../features/selection/ui.js';
@@ -73,43 +74,6 @@ export async function initializeApp() {
     // display the selected countries (default)
     updateSelectionUI();
 
-    function median(values) {
-        const sorted = [...values].sort((a, b) => a - b);
-        const middle = Math.floor(sorted.length / 2);
-
-        return sorted.length % 2
-            ? sorted[middle]
-            : (sorted[middle - 1] + sorted[middle]) / 2;
-    }
-
-    function summarizeByCountry(rows, metric) {
-        const groups = new Map();
-
-        for (const row of rows) {
-            if (!groups.has(row.country)) groups.set(row.country, []);
-            groups.get(row.country).push(row);
-        }
-
-        return [...groups.values()].map(countryRows => {
-            const populationValues = countryRows
-                .map(row => row.population)
-                .filter(value => Number.isFinite(value) && value > 0);
-
-            return {
-                ...countryRows[0],
-                metricValue: median(
-                    countryRows
-                        .map(row => row[metric])
-                        .filter(Number.isFinite)
-                ),
-                medianPopulation: populationValues.length
-                    ? median(populationValues)
-                    : null,
-                recordCount: countryRows.length
-            };
-        });
-    }
-
     function applyFilters() {
         appState.selectedYear = Number(yearSelect.value);
         appState.selectedMetric = document.getElementById('metricFilter').value;
@@ -121,7 +85,7 @@ export async function initializeApp() {
                 row.food_category === appState.selectedCategory)
         );
 
-        appState.countries = summarizeByCountry(
+        appState.countries = summarizeByCountryYear(
             filteredRows,
             appState.selectedMetric
         );

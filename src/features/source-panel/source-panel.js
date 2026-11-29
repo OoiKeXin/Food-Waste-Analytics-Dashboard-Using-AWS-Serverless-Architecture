@@ -1,4 +1,3 @@
-import { fetchDataFromAWS } from '../../services/aws-integration.js';
 
 const sources = [
     { id: 'unep', name: 'UNEP Food Waste Index', desc: 'Primary Source · 2024', icon: 'fa-university' },
@@ -31,10 +30,6 @@ export function updateSourceDisplay() {
     document.getElementById('panelSyncStatus').textContent = syncStatus;
     document.getElementById('panelNodeCount').textContent = nodeCount;
     
-    // Call AWS to fetch data
-    fetchDataFromAWS(source.id).then(data => {
-        console.log(`[AWS] Data loaded from ${source.id}:`, data);
-    });
 }
 
 export function prevSource() {
